@@ -119,6 +119,50 @@ private:
     double roughness_;
 };
 
+class Dielectric final : public Material {
+public:
+    explicit Dielectric(double index_of_refraction, const Color& tint = Color(0.98, 0.99, 1.0))
+        : ior_(index_of_refraction), tint_(tint) {}
+
+    MaterialKind kind() const override { return MaterialKind::DIELECTRIC; }
+
+    Color base_albedo(const HitRecord& /*rec*/) const override { return tint_; }
+    double ior() const { return ior_; }
+
+    // Exact Snell's law + Total Internal Reflection (TIR) + Schlick Fresnel reflectance
+    ScatterResult scatter(const Ray& in_ray,
+                          const HitRecord& rec,
+                          RNG& rng,
+                          bool deterministic) const override {
+        double eta_ratio = rec.front_face ? (1.0 / ior_) : ior_;
+        Vec3 unit_dir = normalize(in_ray.dir);
+
+        double cos_theta = std::fmin(dot(-unit_dir, rec.normal), 1.0);
+        double sin_theta = std::sqrt(std::fmax(0.0, 1.0 - cos_theta * cos_theta));
+
+        bool cannot_refract = (eta_ratio * sin_theta) > 1.0;
+        double fresnel_prob = schlick_fresnel(cos_theta, eta_ratio);
+
+        Vec3 out_dir;
+        bool reflect_ray = cannot_refract || (!deterministic && fresnel_prob > rng.uniform01());
+        if (reflect_ray) {
+            out_dir = reflect(unit_dir, rec.normal);
+        } else {
+            out_dir = refract(unit_dir, rec.normal, eta_ratio);
+        }
+
+        ScatterResult res;
+        res.did_scatter = true;
+        res.scattered_ray = Ray(rec.point + rec.normal * 1e-4, normalize(out_dir));
+        res.attenuation = tint_;
+        return res;
+    }
+
+private:
+    double ior_;
+    Color tint_;
+};
+
 class Emissive final : public Material {
 public:
     explicit Emissive(const Color& radiance) : radiance_(radiance) {}
