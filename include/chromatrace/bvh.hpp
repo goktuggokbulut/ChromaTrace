@@ -261,9 +261,81 @@ private:
         return i;
     }
 
-    uint32_t partition_sah(uint32_t start, uint32_t end, const AABB&, const AABB& centroid_bounds) {
-        // TODO: implement binned SAH split
-        return partition_midpoint(start, end, centroid_bounds);
+    // 12-bucket binned Surface Area Heuristic (SAH) across all 3 axes
+    uint32_t partition_sah(uint32_t start, uint32_t end,
+                           const AABB& node_bounds,
+                           const AABB& centroid_bounds) {
+        constexpr int kBins = 12;
+        struct Bin {
+            AABB bounds;
+            uint32_t count = 0;
+        };
+
+        double parent_area = std::fmax(node_bounds.surface_area(), 1e-12);
+        double best_cost = kInf;
+        int best_axis = -1;
+        double best_split_pos = 0.0;
+
+        for (int axis = 0; axis < 3; ++axis) {
+            double cmin = centroid_bounds.min_pt[axis];
+            double cmax = centroid_bounds.max_pt[axis];
+            double span = cmax - cmin;
+            if (span < 1e-8) continue;
+
+            std::array<Bin, kBins> bins;
+            double scale = static_cast<double>(kBins) / span;
+            for (uint32_t i = start; i < end; ++i) {
+                int b = static_cast<int>((prim_centroids_[i][axis] - cmin) * scale);
+                b = std::clamp(b, 0, kBins - 1);
+                bins[b].count++;
+                bins[b].bounds.expand(prim_boxes_[i]);
+            }
+
+            // Prefix / suffix sweeps to evaluate kBins - 1 candidate split planes
+            std::array<double, kBins - 1> left_area{};
+            std::array<uint32_t, kBins - 1> left_count{};
+            AABB acc_left;
+            uint32_t cnt_left = 0;
+            for (int i = 0; i < kBins - 1; ++i) {
+                if (bins[i].count > 0) acc_left.expand(bins[i].bounds);
+                cnt_left += bins[i].count;
+                left_area[i] = acc_left.surface_area();
+                left_count[i] = cnt_left;
+            }
+
+            AABB acc_right;
+            uint32_t cnt_right = 0;
+            for (int i = kBins - 1; i >= 1; --i) {
+                if (bins[i].count > 0) acc_right.expand(bins[i].bounds);
+                cnt_right += bins[i].count;
+                int split_idx = i - 1;
+                if (left_count[split_idx] == 0 || cnt_right == 0) continue;
+
+                double cost = 0.125 + (left_count[split_idx] * left_area[split_idx] +
+                                       cnt_right * acc_right.surface_area()) / parent_area;
+                if (cost < best_cost) {
+                    best_cost = cost;
+                    best_axis = axis;
+                    best_split_pos = cmin + (static_cast<double>(i) / static_cast<double>(kBins)) * span;
+                }
+            }
+        }
+
+        if (best_axis < 0) {
+            return partition_midpoint(start, end, centroid_bounds);
+        }
+
+        uint32_t i = start;
+        uint32_t j = end;
+        while (i < j) {
+            if (prim_centroids_[i][best_axis] < best_split_pos) {
+                ++i;
+            } else {
+                --j;
+                swap_prim(i, j);
+            }
+        }
+        return i;
     }
 
     BVHMode mode_ = BVHMode::MIDPOINT;
