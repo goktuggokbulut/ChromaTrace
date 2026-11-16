@@ -61,9 +61,12 @@ struct AreaLight {
             double sv = rng.uniform01();
             return corner + su * u_edge + sv * v_edge;
         }
-        // Uniform sample on sphere surface
-        (void)target_pt;
-        return center_pos + radius * random_unit_vector(rng);
+        // Uniform sample on front-facing hemisphere of spherical emitter so emitter never self-occludes
+        Vec3 dir = random_unit_vector(rng);
+        if (dot(dir, target_pt - center_pos) < 0.0) {
+            dir = -dir;
+        }
+        return center_pos + radius * dir;
     }
 };
 

@@ -184,9 +184,11 @@ private:
                     if (emitter_cos <= 0.0) continue;
                 }
 
-                Ray shadow_ray(rec.point + rec.normal * 1e-4, ldir);
+                // Offset shadow origin along surface normal to prevent self-intersection shadow acne
+                Ray shadow_ray(rec.point + rec.normal * 1e-3, ldir);
                 ++ray_count;
-                double shadow_max = dist;
+                // Stop slightly before the light plane so the emitting quad itself does not occlude the ray
+                double shadow_max = std::fmax(1e-4, dist - 2e-3);
                 if (accel.hit_any(shadow_ray, 1e-4, shadow_max, &counters)) {
                     continue;
                 }

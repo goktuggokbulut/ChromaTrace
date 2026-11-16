@@ -151,9 +151,12 @@ public:
             out_dir = refract(unit_dir, rec.normal, eta_ratio);
         }
 
+        // Offset along the chosen side of the surface normal to prevent self-intersection
+        Vec3 offset_dir = (dot(out_dir, rec.normal) >= 0.0) ? rec.normal : -rec.normal;
+
         ScatterResult res;
         res.did_scatter = true;
-        res.scattered_ray = Ray(rec.point + rec.normal * 1e-4, normalize(out_dir));
+        res.scattered_ray = Ray(rec.point + offset_dir * 1e-4, normalize(out_dir));
         res.attenuation = tint_;
         return res;
     }
