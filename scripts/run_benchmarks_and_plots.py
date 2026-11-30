@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
 """
-ChromaTrace Benchmark Visualization & Comparison Panel Generator.
-Reads CSV outputs from ChromaTrace's built-in benchmark suites and produces
-publication-grade charts and zoomed visual comparison panels.
+Reads ChromaTrace benchmark CSVs and generates summary plots and crop grids.
 """
 
 import csv

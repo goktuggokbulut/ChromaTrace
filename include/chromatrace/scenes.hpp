@@ -136,7 +136,7 @@ inline Scene build_studio_scene(int width, int height, const std::string& assets
     spot_xf.translate = Vec3(1.25, 0.0, -0.05);
     ObjMeshLoader::load_into(assets_dir + "/models/spot.obj", spot_xf, spot_gold, sc.objects, true);
 
-    // Foreground glass sphere (demonstrates crisp refraction) and background chrome/teal spheres (demonstrate DoF bokeh)
+    // Foreground glass sphere and background chrome/teal spheres
     sc.objects.push_back(std::make_shared<Sphere>(Point3(0.05, 0.55, 1.45), 0.55, glass));
     sc.objects.push_back(std::make_shared<Sphere>(Point3(-2.7, 0.85, -2.1), 0.85, chrome));
     sc.objects.push_back(std::make_shared<Sphere>(Point3(2.6, 0.70, -2.4), 0.70, matte_teal));
@@ -236,7 +236,7 @@ inline Scene build_bvh_test_scene(int width, int height, const std::string& asse
         xf.translate = Vec3(0.0, 0.0, 0.0);
         ObjMeshLoader::load_into(assets_dir + "/models/bunny.obj", xf, mesh_mat_a, sc.objects, true, 0);
     } else if (tier == 2) {
-        // Tier 2: 10,824 triangles (Stanford Bunny + Spot the Cow -> satisfies >10,000 tris milestone)
+        // Tier 2: 10,824 triangles (Bunny + Spot)
         MeshTransform xf_b;
         xf_b.scale = 1.65;
         xf_b.yaw_deg = 25.0;
@@ -289,10 +289,10 @@ inline Scene build_optics_materials_scene(int width, int height) {
     // High-contrast striped backdrop behind glass spheres to visually verify Snell refraction inversion and TIR
     sc.objects.push_back(std::make_shared<PlanarQuad>(Point3(-10.0, 0.0, -3.4), Vec3(20.0, 0.0, 0.0), Vec3(0.0, 6.5, 0.0), wall_checker));
 
-    // Raised display step for the 4 metallic roughness spheres so they are completely unobstructed
+    // Raised display step for the 4 metal spheres
     add_rotated_box(sc.objects, Point3(0.0, 0.45, -1.65), Vec3(6.6, 0.90, 1.3), 0.0, shelf_mat);
 
-    // Back row (elevated): 4 Metallic spheres demonstrating roughness attenuation fuzz = 0.0, 0.25, 0.60, 1.0
+    // Back row: 4 metal spheres (fuzz = 0.0, 0.25, 0.60, 1.0)
     double fuzz_vals[4] = {0.0, 0.25, 0.60, 1.0};
     double xs[4] = {-2.25, -0.75, 0.75, 2.25};
     for (int i = 0; i < 4; ++i) {
@@ -346,7 +346,7 @@ inline Scene build_dof_shadows_scene(int width, int height, double aperture_over
 
     sc.objects.push_back(std::make_shared<PlanarQuad>(Point3(-18.0, 0.0, 18.0), Vec3(36.0, 0.0, 0.0), Vec3(0.0, 0.0, -36.0), floor_mat));
 
-    // Diagonal row of spheres across depth to exhibit foreground blur, sharp focal plane and background blur
+    // Row of spheres at different depths for DoF test
     sc.objects.push_back(std::make_shared<Sphere>(Point3(-1.3, 0.55, 2.3), 0.55, m_front));  // Foreground (blurred)
     sc.objects.push_back(std::make_shared<Sphere>(Point3(0.0, 0.75, 0.0), 0.75, m_focus));   // In-focus hero (sharp)
     sc.objects.push_back(std::make_shared<Sphere>(Point3(1.15, 0.65, -0.5), 0.65, m_glass)); // Near-focus glass
